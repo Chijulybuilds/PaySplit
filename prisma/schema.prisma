@@ -1,0 +1,286 @@
+// PaySplit data model.
+// All money is stored as integer kobo (1 NGN = 100 kobo). Never floats.
+
+generator client {
+  provider   = "prisma-client-js"
+  // Rust-free client + driver adapter (@prisma/adapter-pg): smaller serverless
+  // bundle and no native query-engine binary to ship to Vercel.
+  engineType = "client"
+}
+
+datasource db {
+  provider  = "postgresql"
+  // Neon pooled connection (host contains "-pooler") for runtime on Vercel.
+  url       = env("DATABASE_URL")
+  // Neon direct (unpooled) connection, used only by `prisma migrate`.
+  directUrl = env("DIRECT_URL")
+}
+
+enum RuleMode {
+  PERCENT   // valueBps: basis points of the income (1000 = 10%)
+  FIXED     // amountKobo: a fixed amount
+  REMAINDER // everything left after all other items
+}
+
+enum DestinationType {
+  SAVINGS
+  RECIPIENT
+}
+
+enum IncomeSource {
+  PAYSTACK
+  SIMULATED
+}
+
+enum IncomeStatus {
+  PENDING    // received, not yet split
+  PROCESSED  // cycle ran
+}
+
+enum CycleStatus {
+  COMPLETED // every transfer succeeded (or none needed)
+  PARTIAL   // some transfers pending/failed
+  FAILED    // all transfers failed
+}
+
+enum TransferStatus {
+  PENDING  // reserved from wallet, not yet confirmed by Paystack
+  SUCCESS
+  FAILED   // funds still reserved; can be retried
+  REVERSED // gave up: funds returned to the wallet
+}
+
+enum LedgerAccount {
+  WALLET
+  SAVINGS
+}
+
+enum LedgerDirection {
+  CREDIT
+  DEBIT
+}
+
+enum LedgerKind {
+  INCOME
+  SPLIT_SAVINGS
+  SPLIT_TRANSFER
+  TRANSFER_REVERSAL
+}
+
+// The Better Auth user table doubles as our account table: the first block of
+// fields is what Better Auth manages, the wallet fields are PaySplit's own.
+model User {
+  id            String   @id
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  walletKobo    Int      @default(0) // unallocated money held in PaySplit
+  savingsKobo   Int      @default(0)
+
+  sessions     Session[]
+  accounts     Account[]
+  recipients   Recipient[]
+  rules        SplitRule[]
+  incomeEvents IncomeEvent[]
+  cycles       Cycle[]
+  transfers    Transfer[]
+  ledger       LedgerEntry[]
+}
+
+// ── Better Auth tables (sessions, linked Google/password accounts, email tokens) ──
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+// ── PaySplit domain ──
+
+model Recipient {
+  id                    String   @id @default(cuid())
+  userId                String
+  label                 String   // e.g. "Mum"
+  bankCode              String
+  bankName              String
+  accountNumber         String
+  accountName           String
+  paystackRecipientCode String?
+  createdAt             DateTime @default(now())
+
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ruleItems SplitRuleItem[]
+  transfers Transfer[]
+
+  @@unique([userId, bankCode, accountNumber])
+  @@index([userId])
+}
+
+model SplitRule {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  active    Boolean  @default(true)
+  payDay    Int      @default(25) // day of month (1-28) for the scheduled cycle
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items SplitRuleItem[]
+
+  @@index([userId, active])
+}
+
+model SplitRuleItem {
+  id              String          @id @default(cuid())
+  ruleId          String
+  position        Int
+  label           String
+  destinationType DestinationType
+  recipientId     String?
+  mode            RuleMode
+  valueBps        Int?            // PERCENT
+  amountKobo      Int?            // FIXED
+
+  rule      SplitRule  @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  recipient Recipient? @relation(fields: [recipientId], references: [id], onDelete: SetNull)
+
+  @@index([ruleId])
+}
+
+model IncomeEvent {
+  id          String       @id @default(cuid())
+  userId      String
+  amountKobo  Int
+  source      IncomeSource
+  // Unique provider reference: the idempotency key for incoming money.
+  providerRef String       @unique
+  status      IncomeStatus @default(PENDING)
+  note        String?
+  receivedAt  DateTime     @default(now())
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cycle Cycle?
+
+  @@index([userId, status])
+}
+
+model Cycle {
+  id            String      @id @default(cuid())
+  userId        String
+  // One cycle per income event: running it twice is impossible.
+  incomeEventId String      @unique
+  incomeKobo    Int
+  savingsKobo   Int         @default(0)
+  unallocatedKobo Int       @default(0)
+  // Rule as it was when the cycle ran. Later edits never rewrite history.
+  ruleSnapshot  Json
+  status        CycleStatus @default(COMPLETED)
+  createdAt     DateTime    @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  incomeEvent IncomeEvent @relation(fields: [incomeEventId], references: [id], onDelete: Cascade)
+  transfers   Transfer[]
+  ledger      LedgerEntry[]
+
+  @@index([userId, createdAt])
+}
+
+model Transfer {
+  id                   String         @id @default(cuid())
+  cycleId              String
+  userId               String
+  recipientId          String?
+  recipientLabel       String
+  recipientAccountName String
+  amountKobo           Int
+  status               TransferStatus @default(PENDING)
+  // Sent to Paystack as the transfer reference so retries are idempotent.
+  reference            String         @unique
+  paystackTransferCode String?
+  attempts             Int            @default(0)
+  failureReason        String?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+
+  cycle     Cycle      @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipient Recipient? @relation(fields: [recipientId], references: [id], onDelete: SetNull)
+  ledger    LedgerEntry[]
+
+  @@index([cycleId])
+  @@index([userId, status])
+}
+
+// Append-only. Rows are never updated or deleted by application code.
+model LedgerEntry {
+  id               String          @id @default(cuid())
+  userId           String
+  cycleId          String?
+  transferId       String?
+  kind             LedgerKind
+  account          LedgerAccount
+  direction        LedgerDirection
+  amountKobo       Int
+  balanceAfterKobo Int
+  description      String
+  createdAt        DateTime        @default(now())
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cycle    Cycle?    @relation(fields: [cycleId], references: [id], onDelete: SetNull)
+  transfer Transfer? @relation(fields: [transferId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+}
+
+// Every provider webhook delivery, deduplicated by event id.
+model WebhookEvent {
+  id          String    @id @default(cuid())
+  providerKey String    @unique // e.g. "charge.success:<reference>"
+  event       String
+  payload     Json
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+}

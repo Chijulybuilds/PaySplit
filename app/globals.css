@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+/*
+ * PaySplit design tokens.
+ * Deep navy "ink" ground, amber for money you keep, blue for money you send.
+ * Greens/reds are reserved for status only.
+ */
+@theme {
+  --color-ink: #0b1220;
+  --color-ink-2: #101a2e;
+  --color-ink-3: #172340;
+  --color-line: #243357;
+  --color-paper: #edf1f8;
+  --color-mute: #92a0bf;
+  --color-amber: #ffb224;
+  --color-amber-dim: #3a2c0f;
+  --color-stream: #5c95ff;
+  --color-stream-dim: #14264d;
+  --color-ok: #43d9a8;
+  --color-bad: #ff6f6f;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-ink);
+  }
+  body {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: var(--color-amber);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-amber);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  button:not(:disabled),
+  [role="button"] {
+    cursor: pointer;
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+/* Marching dashes along the salary streams in the hero. */
+@keyframes stream-flow {
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+.stream-flow {
+  stroke-dasharray: 4 20;
+  animation: stream-flow 1.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stream-flow {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
