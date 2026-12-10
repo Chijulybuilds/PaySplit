@@ -2,20 +2,20 @@
 
 /*
  * PaySplit design tokens.
- * Deep navy "ink" ground, amber for money you keep, blue for money you send.
+ * PaySplit blue palette, with green/red reserved for status.
  * Greens/reds are reserved for status only.
  */
 @theme {
-  --color-ink: #0b1220;
-  --color-ink-2: #101a2e;
-  --color-ink-3: #172340;
-  --color-line: #243357;
-  --color-paper: #edf1f8;
-  --color-mute: #92a0bf;
-  --color-amber: #ffb224;
-  --color-amber-dim: #3a2c0f;
-  --color-stream: #5c95ff;
-  --color-stream-dim: #14264d;
+  --color-ink: #13234a;
+  --color-ink-2: #edf2ff;
+  --color-ink-3: #dce6ff;
+  --color-line: #d4def7;
+  --color-paper: #16264d;
+  --color-mute: #647394;
+  --color-amber: #4169e8;
+  --color-amber-dim: #e8edff;
+  --color-stream: #4169e8;
+  --color-stream-dim: #e9efff;
   --color-ok: #43d9a8;
   --color-bad: #ff6f6f;
 
@@ -25,22 +25,22 @@
 
 @layer base {
   html {
-    color-scheme: dark;
-    background: var(--color-ink);
+    color-scheme: light;
+    background: #ffffff;
   }
   body {
-    background: var(--color-ink);
+    background: #ffffff;
     color: var(--color-paper);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
   ::selection {
-    background: var(--color-amber);
-    color: var(--color-ink);
+    background: #4169e8;
+    color: #ffffff;
   }
   :focus-visible {
-    outline: 2px solid var(--color-amber);
+    outline: 2px solid #4169e8;
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -70,6 +70,33 @@
 .stream-flow {
   stroke-dasharray: 4 20;
   animation: stream-flow 1.6s linear infinite;
+}
+
+.pay-hero-pattern {
+  opacity: 0.17;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.7) 0.65px, transparent 0.65px), linear-gradient(135deg, transparent 45%, rgba(255,255,255,.09) 45.4%, transparent 46%);
+  background-size: 14px 14px, 42px 42px;
+  mask-image: linear-gradient(to bottom, black, transparent 95%);
+}
+.phone {
+  padding: 5px;
+  border: 1px solid rgba(15, 23, 42, 0.9);
+  border-radius: 35px;
+  background: linear-gradient(115deg, #f8fafc 0%, #667085 5%, #080b12 10%, #03050a 88%, #cbd5e1 96%, #fff 100%);
+  box-shadow: 0 32px 60px rgba(5, 19, 63, 0.42), inset 0 0 0 1px rgba(255,255,255,.65);
+}
+.phone-left { transform: rotate(-10deg); }
+.phone-right { transform: rotate(10deg); }
+.phone-screen { position: relative; height: 100%; overflow: hidden; border-radius: 30px; }
+.phone-status { position: relative; z-index: 2; display: flex; justify-content: space-between; padding: 13px 16px 0; font-size: 9px; font-weight: 700; }
+.phone-account { margin-top: -1px; border-radius: 0 0 22px 22px; }
+.phone-island { position: absolute; top: 12px; left: 50%; width: 74px; height: 20px; transform: translateX(-50%); border-radius: 999px; background: #03050a; }
+.phone-tabbar { position: absolute; right: 0; bottom: 0; left: 0; display: flex; justify-content: space-around; border-top: 1px solid #edf0f5; background: #fff; padding: 8px 2px 9px; color: #4169e8; font-size: 13px; text-align: center; }
+.phone-tabbar small { display: block; color: #64748b; font-size: 7px; }
+@media (max-width: 639px) {
+  .phone-stage { transform: scale(.88); transform-origin: top center; margin-bottom: -52px; }
+  .phone-left { left: 2%; }
+  .phone-right { right: 2%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
