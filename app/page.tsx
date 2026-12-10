@@ -77,7 +77,7 @@ export default function LandingPage() {
             </div>
             <div className="absolute bottom-[3%] left-1/2 z-20 -translate-x-1/2 rounded-full border border-white/20 bg-white/15 px-4 py-2 text-[10px] font-medium text-white shadow-lg backdrop-blur-md">Every kobo has a place <span className="ml-1 text-blue-100">✦</span></div>
           </div>
-        </section>
+        </div>
       </section>
 
       <main>
