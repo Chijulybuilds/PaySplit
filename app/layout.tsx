@@ -8,6 +8,8 @@ export const metadata: Metadata = {
   title: { default: "PaySplit — your salary, already divided", template: "%s · PaySplit" },
   description:
     "Set rules once. Every time your salary lands, PaySplit sends money to savings and to the people you support, and records every movement.",
+  // Search Console "HTML tag" ownership check (needed for Google brand verification).
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION },
 };
 
 export const viewport: Viewport = {
