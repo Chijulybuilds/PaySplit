@@ -31,9 +31,14 @@ pnpm dev                       # http://localhost:3000
 | `BETTER_AUTH_URL` | `http://localhost:3000` locally, your Vercel URL in production |
 | `NEXT_PUBLIC_APP_URL` | Same as above |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google Cloud Console (optional; the Google button appears once both are set) |
+| `GOOGLE_SITE_VERIFICATION` | Optional Google Search Console HTML-tag verification value |
 | `PAYSTACK_SECRET_KEY` | Paystack dashboard → Settings → API Keys (**test** key) |
 | `PAYSTACK_MOCK` | `true` to simulate Paystack with no keys (default in `.env.example`) |
 | `CRON_SECRET` | Any long random string |
+| `NEXT_PUBLIC_OPERATOR_NAME` | Optional operator name displayed on the privacy and terms pages |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | Optional contact email displayed on the privacy and terms pages |
+
+The dashboard includes **Settings → Dashboard theme**, where each user can choose the white or PaySplit Blue theme. The choice is saved in that browser on that device.
 
 ### Google sign-in
 
@@ -104,7 +109,7 @@ See [`docs/architecture.md`](docs/architecture.md) and [`docs/tool-choices.md`](
 ## Deploy to Vercel (with Neon)
 
 1. Push the repo to GitHub and import it in Vercel (framework: Next.js).
-2. Add every variable from the table above in Project Settings → Environment Variables. Use the **pooled** `DATABASE_URL`.
+2. Add the required variables from the table above in Project Settings → Environment Variables. Use the **pooled** `DATABASE_URL`. Add optional Google verification and public contact details if you use them.
 3. Apply the schema once from your machine: `pnpm db:deploy` (with `DIRECT_URL` set to the Neon direct string).
 4. Deploy. `vercel.json` registers a daily cron on `/api/cron/run-cycle`, protected by `CRON_SECRET`.
 5. Update `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL`, the Google redirect URI and the Paystack webhook URL to the Vercel domain, then redeploy.

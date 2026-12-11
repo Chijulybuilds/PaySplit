@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutDashboard, ListChecks, ReceiptText, SlidersHorizontal, Users, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, ListChecks, ReceiptText, Settings, SlidersHorizontal, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,7 @@ const ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/recipients", label: "Recipients", icon: Users },
   { href: "/transactions", label: "Transactions", icon: ReceiptText },
   { href: "/simulate", label: "Add salary", icon: ListChecks },
+  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 export function AppNav() {

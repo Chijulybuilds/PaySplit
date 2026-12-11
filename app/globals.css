@@ -108,6 +108,22 @@
 .phone-island { position: absolute; top: 12px; left: 50%; width: 74px; height: 20px; transform: translateX(-50%); border-radius: 999px; background: #03050a; }
 .phone-tabbar { position: absolute; right: 0; bottom: 0; left: 0; display: flex; justify-content: space-around; border-top: 1px solid #edf0f5; background: #fff; padding: 8px 2px 9px; color: #4169e8; font-size: 13px; text-align: center; }
 .phone-tabbar small { display: block; color: #64748b; font-size: 7px; }
+.dashboard-theme { background: #fff; }
+.dashboard-theme[data-theme="blue"] {
+  --color-ink: #19305f;
+  --color-ink-2: #eaf0ff;
+  --color-ink-3: #dce6ff;
+  --color-line: #cbd9ff;
+  --color-paper: #132750;
+  --color-mute: #5d7199;
+  --color-amber: #4169e8;
+  --color-amber-dim: #e5ecff;
+  --color-stream: #4169e8;
+  --color-stream-dim: #e5ecff;
+  background: #f5f8ff;
+}
+.dashboard-theme[data-theme="blue"] aside { background-color: #edf2ff; }
+.dashboard-theme[data-theme="blue"] main { background-color: #f5f8ff; }
 @media (max-width: 639px) {
   .phone-stage { transform: scale(.88); transform-origin: top center; margin-bottom: -52px; }
   .phone-left { left: 2%; }
