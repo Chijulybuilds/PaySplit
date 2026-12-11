@@ -112,7 +112,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="border-t border-line">
+        <section className="border-t border-white/20 bg-[#4169e8] text-white">
           <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 md:py-28">
             <h2 className="text-balance max-w-xl text-3xl font-semibold tracking-tight sm:text-4xl">
               Built so money moves exactly once.
@@ -121,7 +121,7 @@ export default function LandingPage() {
               {GUARANTEES.map((g) => (
                 <div key={g.title}>
                   <h3 className="text-lg font-semibold">{g.title}</h3>
-                  <p className="mt-2 leading-relaxed text-mute">{g.body}</p>
+                  <p className="mt-2 leading-relaxed text-blue-50/85">{g.body}</p>
                 </div>
               ))}
             </div>

@@ -85,8 +85,23 @@
   background: linear-gradient(115deg, #f8fafc 0%, #667085 5%, #080b12 10%, #03050a 88%, #cbd5e1 96%, #fff 100%);
   box-shadow: 0 32px 60px rgba(5, 19, 63, 0.42), inset 0 0 0 1px rgba(255,255,255,.65);
 }
-.phone-left { transform: rotate(-10deg); }
-.phone-right { transform: rotate(10deg); }
+.phone-left {
+  transform: rotate(-10deg);
+  animation: phone-drift-left 6s ease-in-out infinite;
+}
+.phone-right {
+  transform: rotate(10deg);
+  animation: phone-drift-right 6s ease-in-out infinite;
+  animation-delay: -1.8s;
+}
+@keyframes phone-drift-left {
+  0%, 100% { transform: translateY(0) rotate(-10deg); }
+  50% { transform: translateY(-12px) rotate(-8.5deg); }
+}
+@keyframes phone-drift-right {
+  0%, 100% { transform: translateY(0) rotate(10deg); }
+  50% { transform: translateY(12px) rotate(8.5deg); }
+}
 .phone-screen { position: relative; height: 100%; overflow: hidden; border-radius: 30px; }
 .phone-status { position: relative; z-index: 2; display: flex; justify-content: space-between; padding: 13px 16px 0; font-size: 9px; font-weight: 700; }
 .phone-account { margin-top: -1px; border-radius: 0 0 22px 22px; }
@@ -100,7 +115,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stream-flow {
+  .stream-flow, .phone-left, .phone-right {
     animation: none;
   }
   html {
