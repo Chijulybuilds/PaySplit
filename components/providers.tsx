@@ -9,13 +9,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <MotionConfig reducedMotion="user">
       {children}
       <Toaster
-        theme="dark"
         position="bottom-right"
         toastOptions={{
           style: {
-            background: "var(--color-ink-3)",
-            border: "1px solid var(--color-line)",
-            color: "var(--color-paper)",
+            background: "#ffffff",
+            border: "1px solid var(--color-hair)",
+            color: "var(--color-fg)",
+            fontFamily: "var(--font-sans)",
           },
         }}
       />

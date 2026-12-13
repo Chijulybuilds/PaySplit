@@ -1,7 +1,7 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PROTECTED = ["/dashboard", "/rules", "/recipients", "/transactions", "/simulate"];
+const PROTECTED = ["/dashboard", "/rules", "/wallets", "/transactions", "/settings", "/kyc", "/account", "/recipients", "/simulate"];
 const AUTH_PAGES = ["/login", "/signup"];
 
 /**

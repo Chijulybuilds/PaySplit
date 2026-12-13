@@ -16,7 +16,7 @@ export default function PrivacyPage() {
           PaySplit (&ldquo;the app&rdquo;, at pay-split-jet.vercel.app) is a web application that lets you
           set rules for dividing your salary between savings and other people, sends each part to its
           destination, and keeps a record of every movement. It is operated by <OperatorName />. The app
-          runs on Paystack&apos;s <strong>test mode</strong>, so no real money moves.
+          runs on its payment providers&apos; <strong>test mode</strong> (sandboxes), so no real money moves.
         </p>
         <p className="mt-3">
           This policy explains what personal information the app collects, how it is used, stored and
@@ -95,9 +95,20 @@ export default function PrivacyPage() {
             <strong>Neon and Vercel</strong> process data on our behalf to store it and run the app.
           </li>
           <li>
-            <strong>Paystack</strong> receives the recipient account details and transfer amounts needed to
-            make transfers (in test mode for this demo), and your email address when you pay through
-            Paystack&apos;s checkout.
+            <strong>Our payment provider</strong> (HePaid, or Paystack when it is selected) receives the
+            recipient account details and transfer amounts needed to make transfers, and your name and
+            email address to open your dedicated account (all in test mode for this demo). If you open a
+            dedicated account, the BVN or NIN you enter is sent to the provider to do so and is{" "}
+            <strong>not stored by PaySplit</strong>.
+          </li>
+          <li>
+            <strong>Our identity-verification provider</strong> (Dojah, sandbox) receives the BVN or NIN you
+            enter and a selfie you take, to confirm it is you. PaySplit keeps only the ID type, its last 4
+            digits and the result, never the number or the photo.
+          </li>
+          <li>
+            <strong>Our email provider</strong> (ZeptoMail) receives your email address and the text of
+            notifications we send you, such as a completed split or a failed transfer.
           </li>
           <li>
             We may disclose information if the law requires it. We do not sell or rent your data, and we do

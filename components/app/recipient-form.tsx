@@ -37,7 +37,7 @@ export function RecipientForm({ banks }: { banks: { name: string; code: string }
     start(async () => {
       const res = await addRecipientAction(values);
       if (res.ok) {
-        toast.success("Recipient added.");
+        toast.success("Beneficiary added.");
         setVerified(null);
         reset();
       } else toast.error(res.error);
@@ -45,8 +45,8 @@ export function RecipientForm({ banks }: { banks: { name: string; code: string }
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="rounded-xl border border-line bg-ink-2 p-5" noValidate>
-      <h2 className="text-lg font-semibold">Add a recipient</h2>
+    <form onSubmit={handleSubmit(onSubmit)} className="rounded-2xl bg-white p-5" noValidate>
+      <h2 className="text-lg font-medium">Add a beneficiary</h2>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>
           <Label htmlFor="label">Label</Label>
@@ -77,13 +77,13 @@ export function RecipientForm({ banks }: { banks: { name: string; code: string }
               placeholder="0123456789"
               {...register("accountNumber", { onChange: () => setVerified(null) })}
             />
-            <Button variant="secondary" onClick={verify} disabled={checking}>
+            <Button variant="outline" onClick={verify} disabled={checking}>
               {checking ? "Checking…" : "Check name"}
             </Button>
           </div>
           <FieldError message={errors.accountNumber?.message} />
           {verified ? (
-            <p className="mt-2 flex items-center gap-1.5 text-sm text-ok" role="status">
+            <p className="mt-2 flex items-center gap-1.5 text-sm text-green-text" role="status">
               <BadgeCheck className="size-4" aria-hidden="true" /> {verified}
             </p>
           ) : (
@@ -92,7 +92,7 @@ export function RecipientForm({ banks }: { banks: { name: string; code: string }
         </div>
       </div>
       <Button type="submit" className="mt-5" disabled={pending}>
-        {pending ? "Adding…" : "Add recipient"}
+        {pending ? "Adding…" : "Add beneficiary"}
       </Button>
     </form>
   );

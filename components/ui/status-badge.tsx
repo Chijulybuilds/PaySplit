@@ -1,32 +1,36 @@
 import { cn } from "@/lib/utils";
 
 const styles: Record<string, string> = {
-  SUCCESS: "bg-ok/10 text-ok",
-  COMPLETED: "bg-ok/10 text-ok",
-  PENDING: "bg-stream/10 text-stream",
-  PARTIAL: "bg-amber/10 text-amber",
-  FAILED: "bg-bad/10 text-bad",
-  REVERSED: "bg-mute/10 text-mute",
+  SUCCESS: "bg-green/15 text-green-text",
+  COMPLETED: "bg-green/15 text-green-text",
+  PENDING: "bg-brand/15 text-brand-700",
+  PARTIAL: "bg-orange/15 text-orange-text",
+  FAILED: "bg-red/10 text-red-text",
+  REVERSED: "bg-gray-100 text-gray-700",
+  UNAVAILABLE: "bg-red/10 text-red-text",
+  AVAILABLE: "bg-green/15 text-green-text",
 };
 
 const labels: Record<string, string> = {
-  SUCCESS: "Sent",
+  SUCCESS: "Success",
   COMPLETED: "Complete",
-  PENDING: "Sending",
+  PENDING: "Pending",
   PARTIAL: "Needs attention",
   FAILED: "Failed",
   REVERSED: "Refunded",
+  UNAVAILABLE: "Unavailable",
+  AVAILABLE: "Available",
 };
 
-export function StatusBadge({ status }: { status: string }) {
+export function StatusBadge({ status, label }: { status: string; label?: string }) {
   return (
     <span
       className={cn(
         "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
-        styles[status] ?? "bg-mute/10 text-mute",
+        styles[status] ?? "bg-gray-100 text-gray-700",
       )}
     >
-      {labels[status] ?? status}
+      {label ?? labels[status] ?? status}
     </span>
   );
 }

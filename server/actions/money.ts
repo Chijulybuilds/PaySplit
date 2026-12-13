@@ -6,14 +6,14 @@ import { serverEnv } from "@/lib/env";
 import { AppError, fail, ok, type ActionResult } from "@/lib/errors";
 import { amountNairaSchema, idSchema } from "@/lib/schemas";
 import { requireUser } from "@/server/auth/session";
-import { initializeCheckout } from "@/server/providers/paystack";
-import { runCycleForIncome, type CycleOutcome } from "@/server/services/cycle.service";
-import { recordIncome } from "@/server/services/income.service";
+import { checkoutProvider } from "@/server/providers";
+import { type CycleOutcome } from "@/server/services/cycle.service";
+import { creditDedicatedAccount } from "@/server/services/deposit.service";
 import { retryTransfer, reverseTransfer } from "@/server/services/payout.service";
 import { sweep } from "@/server/services/sweep.service";
 
 function revalidateApp() {
-  for (const path of ["/dashboard", "/transactions", "/simulate"]) revalidatePath(path);
+  for (const path of ["/dashboard", "/transactions", "/account", "/wallets"]) revalidatePath(path);
 }
 
 function describeOutcome(outcome: CycleOutcome): string {
@@ -25,7 +25,9 @@ function describeOutcome(outcome: CycleOutcome): string {
     case "NO_RULE":
       return "Salary received. Create a rule and run the cycle to split it.";
     case "INVALID_RULE":
-      return `Salary received, but your rule can't run: ${outcome.message}`;
+      return `Salary received, but your rules can't run: ${outcome.message}`;
+    case "KYC_REQUIRED":
+      return "Salary received. Verify your identity and it will be split automatically.";
   }
 }
 
@@ -37,23 +39,23 @@ export async function simulateSalaryAction(
     const user = await requireUser();
     const amountKobo = amountNairaSchema.parse(amountNaira);
 
-    const { event } = await recordIncome({
+    // Same pipeline as a real deposit into the dedicated account.
+    const { outcome } = await creditDedicatedAccount({
       userId: user.id,
       amountKobo,
       source: "SIMULATED",
       providerRef: `sim_${randomUUID()}`,
-      note: "Simulated salary",
+      senderName: "Test deposit",
     });
-    const outcome = await runCycleForIncome(event.id);
 
     revalidateApp();
-    return ok({ message: describeOutcome(outcome) });
+    return ok({ message: outcome ? describeOutcome(outcome) : "Deposit recorded." });
   } catch (e) {
     return fail(e);
   }
 }
 
-/** Real money-in path (Paystack test checkout). Returns the URL to send the browser to. */
+/** Hosted-checkout money-in path (Paystack test checkout). HePaid users pay into their dedicated account. Returns the URL to send the browser to. */
 export async function startCheckoutAction(
   amountNaira: string,
 ): Promise<ActionResult<{ url: string }>> {
@@ -61,7 +63,7 @@ export async function startCheckoutAction(
     const user = await requireUser();
     const amountKobo = amountNairaSchema.parse(amountNaira);
 
-    const session = await initializeCheckout({
+    const session = await checkoutProvider().initialize({
       email: user.email,
       amountKobo,
       reference: `pay_${randomUUID().replaceAll("-", "")}`,

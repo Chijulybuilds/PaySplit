@@ -23,8 +23,8 @@ const STREAMS = [
 ] as const;
 
 const COLORS = {
-  amber: "#ffb224",
-  stream: "#5c95ff",
+  amber: "#85caf9",
+  stream: "#33a7f5",
   mute: "#92a0bf",
 } as const;
 

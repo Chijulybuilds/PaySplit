@@ -29,6 +29,7 @@ enum DestinationType {
 
 enum IncomeSource {
   PAYSTACK
+  HEPAID
   SIMULATED
 }
 
@@ -44,7 +45,7 @@ enum CycleStatus {
 }
 
 enum TransferStatus {
-  PENDING  // reserved from wallet, not yet confirmed by Paystack
+  PENDING  // reserved from wallet, not yet confirmed by the payment provider
   SUCCESS
   FAILED   // funds still reserved; can be retried
   REVERSED // gave up: funds returned to the wallet
@@ -65,6 +66,24 @@ enum LedgerKind {
   SPLIT_SAVINGS
   SPLIT_TRANSFER
   TRANSFER_REVERSAL
+  WALLET_MOVE // money moved from a savings wallet back to the main balance
+}
+
+enum KycStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  VERIFIED
+  REJECTED
+}
+
+enum NotificationType {
+  SPLIT_COMPLETED
+  SPLIT_PARTIAL
+  TRANSFER_FAILED
+  DEPOSIT_RECEIVED
+  KYC_VERIFIED
+  KYC_REJECTED
+  ACCOUNT_OPENED
 }
 
 // The Better Auth user table doubles as our account table: the first block of
@@ -81,9 +100,35 @@ model User {
   walletKobo    Int      @default(0) // unallocated money held in PaySplit
   savingsKobo   Int      @default(0)
 
+  // Profile and identity verification (KYC). The BVN/NIN itself is never stored.
+  phone            String?
+  country          String    @default("NG")
+  kycStatus        KycStatus @default(NOT_STARTED)
+  kycIdType        String? // "Nin" | "Bvn"
+  kycIdLast4       String?
+  kycVerifiedAt    DateTime?
+  kycFailureReason String?
+
+  // Salary details shown on Settings; the baseline drives the rules page.
+  salaryEmployer   String?
+  salaryAmountKobo Int?
+  paydayDom        Int? // expected day of month salary arrives (1-28)
+
+  // Notification preferences (SMS is not offered yet).
+  notifyInApp Boolean @default(true)
+  notifyEmail Boolean @default(true)
+
+  // Dedicated collection account (HePaid virtual account). Salary is paid here.
+  virtualAccountRef     String? @unique // our reference, also the webhook lookup key
+  virtualAccountNumber  String?
+  virtualAccountBank    String?
+  virtualAccountName    String?
+
   sessions     Session[]
   accounts     Account[]
   recipients   Recipient[]
+  wallets      Wallet[]
+  notifications Notification[]
   rules        SplitRule[]
   incomeEvents IncomeEvent[]
   cycles       Cycle[]
@@ -147,7 +192,7 @@ model Recipient {
   bankName              String
   accountNumber         String
   accountName           String
-  paystackRecipientCode String?
+  providerRecipientCode String? // only some providers (Paystack) need a saved recipient
   createdAt             DateTime @default(now())
 
   user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -156,6 +201,43 @@ model Recipient {
 
   @@unique([userId, bankCode, accountNumber])
   @@index([userId])
+}
+
+// A named savings wallet with an optional goal, e.g. "Dec Trip Fund".
+model Wallet {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  category    String   @default("General") // Vacation, Emergency, Investment, ...
+  goalKobo    Int?
+  balanceKobo Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ruleItems SplitRuleItem[]
+  ledger    LedgerEntry[]
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  body      String
+  href      String?
+  // One notification per real-world event (e.g. "split:<cycleId>"): replays can't duplicate it.
+  dedupeKey String?          @unique
+  readAt    DateTime?
+  emailedAt DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
 }
 
 model SplitRule {
@@ -180,12 +262,17 @@ model SplitRuleItem {
   label           String
   destinationType DestinationType
   recipientId     String?
+  walletId        String?
   mode            RuleMode
   valueBps        Int?            // PERCENT
   amountKobo      Int?            // FIXED
+  priority        Int             @default(10) // lower runs first
+  active          Boolean         @default(true)
+  createdAt       DateTime        @default(now())
 
   rule      SplitRule  @relation(fields: [ruleId], references: [id], onDelete: Cascade)
   recipient Recipient? @relation(fields: [recipientId], references: [id], onDelete: SetNull)
+  wallet    Wallet?    @relation(fields: [walletId], references: [id], onDelete: SetNull)
 
   @@index([ruleId])
 }
@@ -237,9 +324,13 @@ model Transfer {
   recipientAccountName String
   amountKobo           Int
   status               TransferStatus @default(PENDING)
-  // Sent to Paystack as the transfer reference so retries are idempotent.
+  // Our own stable reference for this transfer (never changes).
   reference            String         @unique
-  paystackTransferCode String?
+  // Reference sent to the provider for the CURRENT attempt: `${reference}.${attempt}`.
+  // A provider reference can only be used once, so each retry gets a new one
+  // (after the previous attempt is confirmed dead; see payout.service).
+  providerRef          String?        @unique
+  providerTransferCode String?
   attempts             Int            @default(0)
   failureReason        String?
   createdAt            DateTime       @default(now())
@@ -257,9 +348,14 @@ model Transfer {
 // Append-only. Rows are never updated or deleted by application code.
 model LedgerEntry {
   id               String          @id @default(cuid())
+  // Human-readable, unique, shown on statements and receipts, e.g. PS-20261213-K3F9QZ
+  reference        String          @unique
   userId           String
   cycleId          String?
   transferId       String?
+  walletId         String?         // set on SAVINGS-account entries: which wallet moved
+  counterparty     String?         // who it came from / went to
+  category         String?
   kind             LedgerKind
   account          LedgerAccount
   direction        LedgerDirection
@@ -271,8 +367,10 @@ model LedgerEntry {
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   cycle    Cycle?    @relation(fields: [cycleId], references: [id], onDelete: SetNull)
   transfer Transfer? @relation(fields: [transferId], references: [id], onDelete: SetNull)
+  wallet   Wallet?   @relation(fields: [walletId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
+  @@index([walletId, createdAt])
 }
 
 // Every provider webhook delivery, deduplicated by event id.

@@ -1,63 +1,118 @@
 @import "tailwindcss";
 
 /*
- * PaySplit design tokens.
- * PaySplit blue palette, with green/red reserved for status.
- * Greens/reds are reserved for status only.
+ * PaySplit design tokens, taken from the Figma "Style Guide / Design system".
+ *
+ *   Figma Primary (Blue 500 #33A7F5) is used for fills, rings, underlines and chart bars.
+ *   Text and buttons on white use --color-brand-strong (#2279B3, a hair darker than
+ *   Figma's Blue 600) because #33A7F5 only reaches 2.6:1 against white and would fail
+ *   WCAG AA for body-size text. Everything else is straight from the file.
+ *
+ * Two surfaces share these tokens: the light app (canvas/card/hair/fg/subtle) and the
+ * dark marketing + auth pages (ink/paper/mute).
  */
 @theme {
-  --color-ink: #13234a;
-  --color-ink-2: #edf2ff;
-  --color-ink-3: #dce6ff;
-  --color-line: #d4def7;
-  --color-paper: #16264d;
-  --color-mute: #647394;
-  --color-amber: #4169e8;
-  --color-amber-dim: #e8edff;
-  --color-stream: #4169e8;
-  --color-stream-dim: #e9efff;
-  --color-ok: #43d9a8;
-  --color-bad: #ff6f6f;
+  /* Figma: Primary scale */
+  --color-brand-50: #ebf6fe;
+  --color-brand-100: #d6edfd;
+  --color-brand-150: #c2e5fc;
+  --color-brand-200: #addcfb;
+  --color-brand-300: #85caf9;
+  --color-brand-400: #5cb9f7;
+  --color-brand: #33a7f5; /* Blue 500 */
+  --color-brand-600: #2986c4;
+  --color-brand-strong: #2279b3; /* AA on white */
+  --color-brand-700: #1f6493;
+  --color-brand-800: #144362;
+  --color-brand-850: #0f324a;
 
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  /* Figma: Gray scale + accents */
+  --color-gray-50: #f5f5f5;
+  --color-gray-100: #ebebeb;
+  --color-gray-150: #e1e1e1;
+  --color-gray-200: #d7d7d7;
+  --color-gray-300: #c2c2c2;
+  --color-gray-400: #aeaeae;
+  --color-gray-500: #9a9a9a;
+  --color-gray-600: #7c7c7c;
+  --color-gray-700: #5f5f5f;
+  --color-gray-800: #414141;
+  --color-gray-850: #323232;
+  --color-red: #ff383c;
+  --color-green: #34c759;
+  --color-orange: #ff9538;
+  /* Darker siblings for small text on white (AA) */
+  --color-red-text: #d12a2e;
+  --color-green-text: #1b8a3b;
+  --color-orange-text: #b35a00;
+
+  /* Light app surfaces */
+  --color-canvas: #fbfdff;
+  --color-card: #ffffff;
+  --color-hair: #e4e7ec;
+  --color-fg: #141414;
+  --color-subtle: #6b6b6b; /* 5.3:1 on white */
+
+  /* Dark surfaces (landing, auth) */
+  --color-ink: #05080c;
+  --color-ink-2: #0b1219;
+  --color-ink-3: #111b26;
+  --color-line: #1d2a3a;
+  --color-paper: #f2f6fa;
+  --color-mute: #93a7ba;
+
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
   html {
+    background: var(--color-canvas);
     color-scheme: light;
-    background: #ffffff;
   }
   body {
-    background: #ffffff;
-    color: var(--color-paper);
+    background: var(--color-canvas);
+    color: var(--color-fg);
     font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss03";
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
   ::selection {
-    background: #4169e8;
-    color: #ffffff;
+    background: var(--color-brand-150);
+    color: var(--color-brand-850);
   }
   :focus-visible {
-    outline: 2px solid #4169e8;
+    outline: 2px solid var(--color-brand-strong);
     outline-offset: 2px;
-    border-radius: 4px;
+    border-radius: 6px;
+  }
+  .dark-surface :focus-visible {
+    outline-color: var(--color-brand-300);
   }
   button:not(:disabled),
-  [role="button"] {
+  [role="button"],
+  summary {
     cursor: pointer;
+  }
+  dialog::backdrop {
+    background: rgb(5 8 12 / 0.55);
+    backdrop-filter: blur(2px);
   }
 }
 
 @layer utilities {
   .tabular {
-    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
   }
   .text-balance {
     text-wrap: balance;
+  }
+  /* Soft tinted top, as on the Figma cards */
+  .card-tint {
+    background: linear-gradient(180deg, var(--color-brand-50) 0%, #ffffff 70%);
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
   }
 }
 
@@ -72,69 +127,36 @@
   animation: stream-flow 1.6s linear infinite;
 }
 
-.pay-hero-pattern {
-  opacity: 0.17;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.7) 0.65px, transparent 0.65px), linear-gradient(135deg, transparent 45%, rgba(255,255,255,.09) 45.4%, transparent 46%);
-  background-size: 14px 14px, 42px 42px;
-  mask-image: linear-gradient(to bottom, black, transparent 95%);
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
-.phone {
-  padding: 5px;
-  border: 1px solid rgba(15, 23, 42, 0.9);
-  border-radius: 35px;
-  background: linear-gradient(115deg, #f8fafc 0%, #667085 5%, #080b12 10%, #03050a 88%, #cbd5e1 96%, #fff 100%);
-  box-shadow: 0 32px 60px rgba(5, 19, 63, 0.42), inset 0 0 0 1px rgba(255,255,255,.65);
-}
-.phone-left {
-  transform: rotate(-10deg);
-  animation: phone-drift-left 6s ease-in-out infinite;
-}
-.phone-right {
-  transform: rotate(10deg);
-  animation: phone-drift-right 6s ease-in-out infinite;
-  animation-delay: -1.8s;
-}
-@keyframes phone-drift-left {
-  0%, 100% { transform: translateY(0) rotate(-10deg); }
-  50% { transform: translateY(-12px) rotate(-8.5deg); }
-}
-@keyframes phone-drift-right {
-  0%, 100% { transform: translateY(0) rotate(10deg); }
-  50% { transform: translateY(12px) rotate(8.5deg); }
-}
-.phone-screen { position: relative; height: 100%; overflow: hidden; border-radius: 30px; }
-.phone-status { position: relative; z-index: 2; display: flex; justify-content: space-between; padding: 13px 16px 0; font-size: 9px; font-weight: 700; }
-.phone-account { margin-top: -1px; border-radius: 0 0 22px 22px; }
-.phone-island { position: absolute; top: 12px; left: 50%; width: 74px; height: 20px; transform: translateX(-50%); border-radius: 999px; background: #03050a; }
-.phone-tabbar { position: absolute; right: 0; bottom: 0; left: 0; display: flex; justify-content: space-around; border-top: 1px solid #edf0f5; background: #fff; padding: 8px 2px 9px; color: #4169e8; font-size: 13px; text-align: center; }
-.phone-tabbar small { display: block; color: #64748b; font-size: 7px; }
-.dashboard-theme { background: #fff; }
-.dashboard-theme[data-theme="blue"] {
-  --color-ink: #19305f;
-  --color-ink-2: #eaf0ff;
-  --color-ink-3: #dce6ff;
-  --color-line: #cbd9ff;
-  --color-paper: #132750;
-  --color-mute: #5d7199;
-  --color-amber: #4169e8;
-  --color-amber-dim: #e5ecff;
-  --color-stream: #4169e8;
-  --color-stream-dim: #e5ecff;
-  background: #f5f8ff;
-}
-.dashboard-theme[data-theme="blue"] aside { background-color: #edf2ff; }
-.dashboard-theme[data-theme="blue"] main { background-color: #f5f8ff; }
-@media (max-width: 639px) {
-  .phone-stage { transform: scale(.88); transform-origin: top center; margin-bottom: -52px; }
-  .phone-left { left: 2%; }
-  .phone-right { right: 2%; }
+.dialog-in[open] {
+  animation: fade-up 0.18s ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stream-flow, .phone-left, .phone-right {
+  .stream-flow,
+  .dialog-in[open] {
     animation: none;
   }
   html {
     scroll-behavior: auto;
+  }
+}
+
+/* Receipts print as a clean page */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
   }
 }

@@ -82,12 +82,12 @@ export function AuthForm({
       <h1 className="text-2xl font-semibold tracking-tight">
         {isSignup ? "Create your account" : "Welcome back"}
       </h1>
-      <p className="mt-2 text-mute">
+      <p className="mt-2 text-subtle">
         {isSignup ? "Start splitting your salary in a few minutes." : "Sign in to see your latest cycle."}
       </p>
 
       {initialError && (
-        <p role="alert" className="mt-5 rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-bad">
+        <p role="alert" className="mt-5 rounded-lg border border-red-text/30 bg-red/10 px-3 py-2 text-sm text-red-text">
           We couldn&apos;t sign you in. Please try again.
         </p>
       )}
@@ -95,7 +95,7 @@ export function AuthForm({
       {googleEnabled ? (
         <>
           <Button
-            variant="secondary"
+            variant="outline"
             size="lg"
             className="mt-6 w-full"
             onClick={continueWithGoogle}
@@ -105,10 +105,10 @@ export function AuthForm({
             {busy === "google" ? "Opening Google…" : "Continue with Google"}
           </Button>
 
-          <div className="my-6 flex items-center gap-3 text-sm text-mute" aria-hidden="true">
-            <span className="h-px flex-1 bg-line" />
+          <div className="my-6 flex items-center gap-3 text-sm text-subtle" aria-hidden="true">
+            <span className="h-px flex-1 bg-hair" />
             or use your email
-            <span className="h-px flex-1 bg-line" />
+            <span className="h-px flex-1 bg-hair" />
           </div>
         </>
       ) : (
@@ -143,9 +143,9 @@ export function AuthForm({
         </Button>
       </form>
 
-      <p className="mt-6 text-sm text-mute">
+      <p className="mt-6 text-sm text-subtle">
         {isSignup ? "Already have an account? " : "New to PaySplit? "}
-        <Link href={isSignup ? "/login" : "/signup"} className="font-medium text-paper underline underline-offset-4 hover:text-amber">
+        <Link href={isSignup ? "/login" : "/signup"} className="font-medium text-brand-strong underline underline-offset-4 hover:text-brand-strong">
           {isSignup ? "Sign in" : "Create an account"}
         </Link>
       </p>

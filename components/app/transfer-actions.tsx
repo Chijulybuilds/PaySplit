@@ -18,7 +18,7 @@ export function TransferActions({ transferId }: { transferId: string }) {
 
   return (
     <div className="flex gap-2">
-      <Button size="sm" variant="secondary" disabled={pending} onClick={() => run("retry")}>
+      <Button size="sm" variant="outline" disabled={pending} onClick={() => run("retry")}>
         Retry
       </Button>
       <Button size="sm" variant="danger" disabled={pending} onClick={() => run("refund")}>

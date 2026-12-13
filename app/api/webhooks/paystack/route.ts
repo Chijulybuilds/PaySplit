@@ -92,7 +92,8 @@ async function handleEvent({ event, data }: PaystackEvent) {
     case "transfer.failed":
     case "transfer.reversed": {
       if (!data.reference) return;
-      const transfer = await db.transfer.findUnique({ where: { reference: data.reference } });
+      // Paystack echoes the per-attempt reference we sent; stale attempts match nothing and are ignored.
+      const transfer = await db.transfer.findUnique({ where: { providerRef: data.reference } });
       if (!transfer) return;
 
       await applyTransferResult(transfer.id, {

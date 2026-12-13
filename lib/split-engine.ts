@@ -23,6 +23,8 @@ export interface RuleItemInput {
   label: string;
   destinationType: DestinationType;
   recipientId?: string | null;
+  /** The savings wallet a SAVINGS item pays into (validated by the cycle, not the engine). */
+  walletId?: string | null;
   mode: RuleMode;
   /** basis points, required when mode = PERCENT */
   valueBps?: number | null;
@@ -35,6 +37,7 @@ export interface Allocation {
   label: string;
   destinationType: DestinationType;
   recipientId: string | null;
+  walletId: string | null;
   amountKobo: number;
 }
 
@@ -121,6 +124,7 @@ export function computeSplit(incomeKobo: number, items: RuleItemInput[]): SplitR
       label: item.label,
       destinationType: item.destinationType,
       recipientId: item.recipientId ?? null,
+      walletId: item.walletId ?? null,
       amountKobo: amount,
     });
   }

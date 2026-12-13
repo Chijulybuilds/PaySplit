@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { computeSplit, SplitError, type RuleItemInput } from "@/lib/split-engine";
 import { db } from "@/server/db/prisma";
 import { isUniqueViolation } from "./income.service";
+import { isVerified } from "./kyc-status";
 import { postEntry } from "./ledger.service";
 import { executeTransfer, refreshCycleStatus } from "./payout.service";
 
@@ -9,22 +10,31 @@ export type CycleOutcome =
   | { status: "RAN"; cycleId: string }
   | { status: "ALREADY_RAN"; cycleId: string }
   | { status: "NO_RULE" }
+  | { status: "KYC_REQUIRED" }
   | { status: "INVALID_RULE"; message: string };
 
 /** Load the user's active rule in engine-ready form. */
 export async function loadActiveRule(userId: string) {
   const rule = await db.splitRule.findFirst({
     where: { userId, active: true },
-    orderBy: { updatedAt: "desc" },
-    include: { items: { orderBy: { position: "asc" }, include: { recipient: true } } },
+    orderBy: { createdAt: "asc" },
+    include: {
+      // Paused rules are skipped. Lower priority number runs first.
+      items: {
+        where: { active: true },
+        orderBy: [{ priority: "asc" }, { createdAt: "asc" }],
+        include: { recipient: true, wallet: true },
+      },
+    },
   });
-  if (!rule) return null;
+  if (!rule || rule.items.length === 0) return null;
 
   const items: RuleItemInput[] = rule.items.map((i) => ({
     id: i.id,
     label: i.label,
     destinationType: i.destinationType,
     recipientId: i.recipientId,
+    walletId: i.walletId,
     mode: i.mode,
     valueBps: i.valueBps,
     amountKobo: i.amountKobo,
@@ -43,7 +53,7 @@ export async function loadActiveRule(userId: string) {
  *  2. In ONE database transaction: create the cycle (with a snapshot of the
  *     rule), debit the wallet for every allocation, credit savings, and
  *     create a PENDING transfer per recipient
- *  3. Outside the transaction, send each transfer to Paystack independently
+ *  3. Outside the transaction, send each transfer through the payment provider independently
  */
 export async function runCycleForIncome(incomeEventId: string): Promise<CycleOutcome> {
   const event = await db.incomeEvent.findUnique({
@@ -52,6 +62,10 @@ export async function runCycleForIncome(incomeEventId: string): Promise<CycleOut
   });
   if (!event) throw new Error(`Income event ${incomeEventId} not found`);
   if (event.cycle) return { status: "ALREADY_RAN", cycleId: event.cycle.id };
+
+  // Unverified users can set everything up but nothing is disbursed. The income
+  // stays PENDING and is split automatically once they finish verification.
+  if (!(await isVerified(event.userId))) return { status: "KYC_REQUIRED" };
 
   const loaded = await loadActiveRule(event.userId);
   if (!loaded) return { status: "NO_RULE" };
@@ -65,6 +79,7 @@ export async function runCycleForIncome(incomeEventId: string): Promise<CycleOut
   }
 
   const recipientsById = new Map(loaded.rule.items.map((i) => [i.recipientId, i.recipient]));
+  const walletsById = new Map(loaded.rule.items.map((i) => [i.walletId, i.wallet]));
   const savingsKobo = split.allocations
     .filter((a) => a.destinationType === "SAVINGS")
     .reduce((sum, a) => sum + a.amountKobo, 0);
@@ -96,22 +111,29 @@ export async function runCycleForIncome(incomeEventId: string): Promise<CycleOut
       let index = 0;
       for (const alloc of split.allocations) {
         if (alloc.destinationType === "SAVINGS") {
+          const wallet = walletsById.get(alloc.walletId);
+          if (!wallet) throw new Error(`Wallet missing for "${alloc.label}"`);
           await postEntry(tx, {
             userId: event.userId,
             account: "WALLET",
             direction: "DEBIT",
             amountKobo: alloc.amountKobo,
             kind: "SPLIT_SAVINGS",
-            description: `Moved to savings: ${alloc.label}`,
+            description: `Moved to ${wallet.name}: ${alloc.label}`,
+            counterparty: wallet.name,
+            category: wallet.category,
             cycleId: cycle.id,
           });
           await postEntry(tx, {
             userId: event.userId,
             account: "SAVINGS",
+            walletId: wallet.id,
             direction: "CREDIT",
             amountKobo: alloc.amountKobo,
             kind: "SPLIT_SAVINGS",
             description: `Saved: ${alloc.label}`,
+            counterparty: "Salary split",
+            category: wallet.category,
             cycleId: cycle.id,
           });
           continue;
@@ -141,6 +163,8 @@ export async function runCycleForIncome(incomeEventId: string): Promise<CycleOut
           amountKobo: alloc.amountKobo,
           kind: "SPLIT_TRANSFER",
           description: `Transfer to ${alloc.label} (${recipient.accountName})`,
+          counterparty: alloc.label,
+          category: "Transfer",
           cycleId: cycle.id,
           transferId: transfer.id,
         });

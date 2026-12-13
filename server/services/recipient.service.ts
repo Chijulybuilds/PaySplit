@@ -2,23 +2,22 @@ import { AppError } from "@/lib/errors";
 import type { RecipientInput } from "@/lib/schemas";
 import { db } from "@/server/db/prisma";
 import { isUniqueViolation } from "./income.service";
-import {
-  createTransferRecipient,
-  listBanks,
-  resolveAccount,
-} from "@/server/providers/paystack";
+import { getProvider } from "@/server/providers";
 
 export async function addRecipient(userId: string, input: RecipientInput) {
-  const banks = await listBanks();
+  const provider = getProvider();
+  const banks = await provider.listBanks();
   const bank = banks.find((b) => b.code === input.bankCode);
   if (!bank) throw new AppError("Unknown bank.", "UNKNOWN_BANK");
 
-  const resolved = await resolveAccount(input.accountNumber, input.bankCode);
-  const recipientCode = await createTransferRecipient({
-    name: resolved.accountName,
-    accountNumber: input.accountNumber,
-    bankCode: input.bankCode,
-  });
+  const resolved = await provider.resolveAccount(input.accountNumber, input.bankCode);
+  const recipientCode = provider.prepareRecipient
+    ? await provider.prepareRecipient({
+        name: resolved.accountName,
+        accountNumber: input.accountNumber,
+        bankCode: input.bankCode,
+      })
+    : null;
 
   try {
     return await db.recipient.create({
@@ -29,7 +28,7 @@ export async function addRecipient(userId: string, input: RecipientInput) {
         bankName: bank.name,
         accountNumber: input.accountNumber,
         accountName: resolved.accountName,
-        paystackRecipientCode: recipientCode,
+        providerRecipientCode: recipientCode,
       },
     });
   } catch (e) {

@@ -4,12 +4,12 @@ import { revalidatePath } from "next/cache";
 import { fail, ok, type ActionResult } from "@/lib/errors";
 import { idSchema, lookupSchema, recipientSchema } from "@/lib/schemas";
 import { requireUser } from "@/server/auth/session";
-import { listBanks, resolveAccount } from "@/server/providers/paystack";
+import { getProvider } from "@/server/providers";
 import { addRecipient, deleteRecipient } from "@/server/services/recipient.service";
 
 export async function getBanksAction() {
   await requireUser();
-  return listBanks();
+  return getProvider().listBanks();
 }
 
 export async function lookupAccountAction(
@@ -18,7 +18,7 @@ export async function lookupAccountAction(
   try {
     await requireUser();
     const { bankCode, accountNumber } = lookupSchema.parse(input);
-    const resolved = await resolveAccount(accountNumber, bankCode);
+    const resolved = await getProvider().resolveAccount(accountNumber, bankCode);
     return ok({ accountName: resolved.accountName });
   } catch (e) {
     return fail(e);
@@ -29,7 +29,7 @@ export async function addRecipientAction(input: unknown): Promise<ActionResult> 
   try {
     const user = await requireUser();
     await addRecipient(user.id, recipientSchema.parse(input));
-    revalidatePath("/recipients");
+    revalidatePath("/wallets");
     revalidatePath("/rules");
     return ok();
   } catch (e) {
@@ -41,7 +41,7 @@ export async function deleteRecipientAction(id: string): Promise<ActionResult> {
   try {
     const user = await requireUser();
     await deleteRecipient(user.id, idSchema.parse(id));
-    revalidatePath("/recipients");
+    revalidatePath("/wallets");
     return ok();
   } catch (e) {
     return fail(e);

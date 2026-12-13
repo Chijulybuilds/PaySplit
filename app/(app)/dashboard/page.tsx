@@ -1,182 +1,151 @@
-import type { Metadata } from "next";
+import { ArrowRight, Download, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { AllocationBar, type Segment } from "@/components/app/allocation-bar";
-import { EmptyState, PageHeader } from "@/components/app/page-header";
-import { RunCycleButton } from "@/components/app/run-cycle-button";
-import { SavingsChart } from "@/components/app/savings-chart";
-import { Amount } from "@/components/ui/amount";
+import { ActivityTable } from "@/components/app/activity-table";
+import { CopyButton } from "@/components/app/copy-button";
+import { EmptyState, Panel, TintCard } from "@/components/app/panel";
+import { RunSplitButton } from "@/components/app/run-split-button";
+import { WalletDialogButton } from "@/components/wallets/wallet-dialogs";
+import { CashFlowChart } from "@/components/charts/cash-flow-chart";
+import { Donut } from "@/components/charts/donut";
 import { buttonStyles } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { bpsToPercent } from "@/lib/money";
-import { formatDate } from "@/lib/utils";
+import { formatDay } from "@/lib/dates";
+import { formatNaira } from "@/lib/money";
 import { requireUser } from "@/server/auth/session";
-import { getDashboardData } from "@/server/db/queries";
+import { getDashboard } from "@/server/db/queries";
 
-export const metadata: Metadata = { title: "Overview" };
+export const metadata = { title: "Dashboard" };
+
+const TINTS: Record<string, string> = {
+  Vacation: "bg-green/10",
+  Emergency: "bg-orange/10",
+  Investment: "bg-[#efe9fb]",
+  Rent: "bg-brand-50",
+  Education: "bg-brand-50",
+  General: "bg-gray-50",
+};
 
 export default async function DashboardPage() {
-  const user = await requireUser();
-  const { user: u, rule, cycles, ledger, pendingIncome, openTransfers, savingsSeries } =
-    await getDashboardData(user.id);
-
-  const last = cycles[0];
-  const segments: Segment[] = last
-    ? [
-        { label: "Savings", kobo: last.savingsKobo, tone: "amber" },
-        {
-          label: "Transfers",
-          kobo: last.transfers.filter((t) => t.status !== "REVERSED").reduce((s, t) => s + t.amountKobo, 0),
-          tone: "stream",
-        },
-        { label: "Stays in wallet", kobo: last.unallocatedKobo, tone: "mute" },
-      ]
-    : [];
-
-  const chartPoints = savingsSeries.map((p) => ({
-    label: formatDate(p.createdAt, false),
-    kobo: p.balanceAfterKobo,
-  }));
+  const session = await requireUser();
+  const d = await getDashboard(session.id);
+  const verified = d.user.kycStatus === "VERIFIED";
+  const first = d.user.name.split(" ")[0];
 
   return (
-    <>
-      <PageHeader
-        title={`Hello, ${u.name.split(" ")[0]}`}
-        description="Here is where your money stands."
-        actions={<RunCycleButton />}
-      />
-
-      {(pendingIncome > 0 || openTransfers > 0) && (
-        <div role="status" className="mb-6 rounded-lg border border-amber/40 bg-amber/10 px-4 py-3 text-sm text-amber">
-          {pendingIncome > 0 && `${pendingIncome} salary payment${pendingIncome > 1 ? "s are" : " is"} waiting to be split. `}
-          {openTransfers > 0 && `${openTransfers} transfer${openTransfers > 1 ? "s need" : " needs"} attention. `}
-          <Link href="/transactions" className="font-medium underline underline-offset-4">
-            Review
-          </Link>
-        </div>
-      )}
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-line bg-ink-2 p-5">
-          <p className="text-sm text-mute">Savings</p>
-          <p className="mt-1 text-3xl font-semibold text-amber">
-            <Amount kobo={u.savingsKobo} />
-          </p>
-        </div>
-        <div className="rounded-xl border border-line bg-ink-2 p-5">
-          <p className="text-sm text-mute">In your wallet</p>
-          <p className="mt-1 text-3xl font-semibold">
-            <Amount kobo={u.walletKobo} />
-          </p>
-        </div>
-      </div>
-
-      <section className="mt-8 grid gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border border-line p-5">
-          <h2 className="text-lg font-semibold">Your rule</h2>
-          {rule ? (
-            <>
-              <p className="mt-1 text-sm text-mute">
-                {rule.name} · runs on day {rule.payDay}
-              </p>
-              <ul className="mt-4 space-y-2.5 text-sm">
-                {rule.items.map((i) => (
-                  <li key={i.id} className="flex items-baseline justify-between gap-3">
-                    <span>{i.label}</span>
-                    <span className="tabular text-mute">
-                      {i.mode === "PERCENT" && i.valueBps != null && `${bpsToPercent(i.valueBps)}%`}
-                      {i.mode === "FIXED" && i.amountKobo != null && <Amount kobo={i.amountKobo} compact />}
-                      {i.mode === "REMAINDER" && "the rest"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <Link href="/rules" className={buttonStyles("secondary", "sm", "mt-5")}>
-                Edit rule
-              </Link>
-            </>
-          ) : (
-            <EmptyState
-              title="No rule yet"
-              body="Create a rule to decide how each salary is divided."
-              action={
-                <Link href="/rules" className={buttonStyles("primary", "md")}>
-                  Create a rule
-                </Link>
-              }
-            />
-          )}
-        </div>
-
-        <div className="rounded-xl border border-line p-5">
-          <h2 className="text-lg font-semibold">Latest salary</h2>
-          {last ? (
-            <>
-              <div className="mt-1 flex items-baseline justify-between gap-3">
-                <p className="text-sm text-mute">{formatDate(last.createdAt)}</p>
-                <StatusBadge status={last.status} />
-              </div>
-              <p className="mt-3 text-2xl font-semibold">
-                <Amount kobo={last.incomeKobo} />
-              </p>
-              <div className="mt-4">
-                <AllocationBar segments={segments} />
-              </div>
-              <ul className="mt-4 space-y-2 text-sm">
-                {last.transfers.map((t) => (
-                  <li key={t.id} className="flex items-baseline justify-between gap-3">
-                    <span>{t.recipientLabel}</span>
-                    <span className="flex items-center gap-2">
-                      <Amount kobo={t.amountKobo} className="text-mute" />
-                      <StatusBadge status={t.status} />
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <EmptyState
-              title="No salary split yet"
-              body="Simulate a salary to see your rule in action."
-              action={
-                <Link href="/simulate" className={buttonStyles("primary", "md")}>
-                  Add a salary
-                </Link>
-              }
-            />
-          )}
+    <div className="space-y-5">
+      <section className="rounded-[28px] bg-ink-2 p-6 text-paper sm:p-8" style={{ backgroundImage: "radial-gradient(60% 120% at 100% 0%, rgba(51,167,245,.28), transparent 60%)" }}>
+        <div className="flex flex-wrap items-start justify-between gap-5">
+          <div>
+            <h1 className="text-2xl font-medium tracking-tight sm:text-3xl">Good day, {first}</h1>
+            <p className="mt-2 max-w-md text-sm text-mute">
+              {d.pendingIncome > 0
+                ? `${d.pendingIncome} deposit${d.pendingIncome > 1 ? "s are" : " is"} waiting to be split.`
+                : d.ruleCount === 0
+                  ? "Add your first split rule and your next salary routes itself."
+                  : "Your split rules are active. Nothing needs your attention."}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <a href="/api/statements" className={buttonStyles("secondary", "md")}>
+              <Download className="size-4" aria-hidden="true" /> Export
+            </a>
+            <WalletDialogButton>Create wallet</WalletDialogButton>
+          </div>
         </div>
       </section>
 
-      {chartPoints.length > 1 && (
-        <section className="mt-6 rounded-xl border border-line p-5">
-          <h2 className="mb-2 text-lg font-semibold">Savings over time</h2>
-          <SavingsChart points={chartPoints} />
-        </section>
+      {!verified && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange/40 bg-orange/10 p-4 text-sm">
+          <p className="flex items-center gap-2 text-fg">
+            <ShieldCheck className="size-5 text-orange-text" aria-hidden="true" />
+            You can set up rules now, but money only leaves your account after you verify your identity.
+          </p>
+          <Link href="/kyc" className={buttonStyles("primary", "sm")}>Verify identity</Link>
+        </div>
       )}
 
-      <section className="mt-6">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Recent activity</h2>
-          <Link href="/transactions" className="text-sm text-mute underline underline-offset-4 hover:text-paper">
-            See all
-          </Link>
+      <Panel>
+        <div className="grid gap-3 lg:grid-cols-[1.2fr_1fr_1fr_1fr]">
+          <TintCard className="lg:row-span-1">
+            <p className="text-sm text-subtle">Salary account balance</p>
+            <p className="tabular mt-2 text-3xl font-semibold tracking-tight">{formatNaira(d.user.walletKobo)}</p>
+            {d.user.virtualAccountNumber ? (
+              <p className="mt-3 flex items-center text-sm text-subtle">
+                {d.user.virtualAccountBank} · <span className="tabular ml-1 text-fg">{d.user.virtualAccountNumber}</span>
+                <CopyButton value={d.user.virtualAccountNumber} label="Copy account number" />
+              </p>
+            ) : (
+              <p className="mt-3 text-sm text-subtle">No dedicated account yet.</p>
+            )}
+            <Link href="/account" className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-brand-strong hover:underline">
+              View account details <ArrowRight className="size-3.5" aria-hidden="true" />
+            </Link>
+          </TintCard>
+          <TintCard>
+            <p className="text-sm text-subtle">Split allocation</p>
+            <p className="tabular mt-2 text-2xl font-semibold">{d.allocatedKobo != null ? formatNaira(d.allocatedKobo) : "—"}</p>
+            <p className="mt-2 text-sm text-subtle">{d.ruleCount} active rule{d.ruleCount === 1 ? "" : "s"}{d.baseline ? ` of ${formatNaira(d.baseline)} salary` : ""}</p>
+          </TintCard>
+          <TintCard>
+            <p className="text-sm text-subtle">Total in wallets</p>
+            <p className="tabular mt-2 text-2xl font-semibold">{formatNaira(d.totalInWallets)}</p>
+            <p className="mt-2 text-sm text-subtle">{d.wallets.length} wallet{d.wallets.length === 1 ? "" : "s"}</p>
+          </TintCard>
+          <TintCard>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm text-subtle">Expected next split run</p>
+              <StatusBadge status={d.fundAvailable ? "AVAILABLE" : "UNAVAILABLE"} label={d.fundAvailable ? "Funds available" : "Funds unavailable"} />
+            </div>
+            <p className="mt-2 text-2xl font-semibold">{d.nextRun ? formatDay(d.nextRun) : "Not set"}</p>
+            <div className="mt-2 flex items-center gap-3 text-sm">
+              {d.nextRun ? <span className="text-subtle">Payday, day {d.user.paydayDom}</span> : <Link href="/settings" className="text-brand-strong hover:underline">Set your payday</Link>}
+            </div>
+          </TintCard>
         </div>
-        {ledger.length === 0 ? (
-          <p className="text-mute">Nothing yet. Activity appears here as soon as money moves.</p>
+      </Panel>
+
+      <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
+        <Panel>
+          <h2 className="px-2 pt-2 text-lg font-medium">Salary allocation &amp; split cash flow</h2>
+          <div className="p-2"><CashFlowChart data={d.flow} /></div>
+        </Panel>
+        <Panel>
+          <h2 className="px-2 pt-2 text-lg font-medium">Salary partition</h2>
+          <div className="p-4"><Donut wallets={d.planned.wallets} beneficiaries={d.planned.beneficiaries} baseline={d.baseline} /></div>
+          <div className="px-4 pb-3"><RunSplitButton /></div>
+        </Panel>
+      </div>
+
+      <Panel>
+        <div className="flex items-center justify-between px-2 pt-2">
+          <h2 className="text-lg font-medium">Recent activity &amp; splits</h2>
+          <Link href="/transactions" className="text-sm font-medium text-brand-strong hover:underline">See all</Link>
+        </div>
+        <div className="mt-2">
+          <ActivityTable rows={d.activity} emptyAction={<Link href="/account" className={buttonStyles("primary", "md")}>Make a test deposit</Link>} />
+        </div>
+      </Panel>
+
+      <Panel>
+        <div className="flex items-center justify-between px-2 pt-2">
+          <h2 className="text-lg font-medium">Wallets</h2>
+          <Link href="/wallets" className="text-sm font-medium text-brand-strong hover:underline">Manage</Link>
+        </div>
+        {d.wallets.length === 0 ? (
+          <EmptyState title="No wallets yet" body="Create a wallet for rent, emergencies or a trip, then point a split rule at it." action={<WalletDialogButton>Create wallet</WalletDialogButton>} />
         ) : (
-          <ul className="divide-y divide-line rounded-xl border border-line">
-            {ledger.map((e) => (
-              <li key={e.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
-                <span className="min-w-0 truncate">{e.description}</span>
-                <span className={`tabular shrink-0 ${e.direction === "CREDIT" ? "text-ok" : "text-mute"}`}>
-                  {e.direction === "CREDIT" ? "+" : "−"}
-                  <Amount kobo={e.amountKobo} />
-                </span>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {d.wallets.map((w) => (
+              <li key={w.id}>
+                <Link href={`/wallets/${w.id}`} className={`block rounded-3xl p-5 transition-shadow hover:shadow-md ${TINTS[w.category] ?? "bg-gray-50"}`}>
+                  <p className="text-sm text-subtle">{w.name}</p>
+                  <p className="tabular mt-1 text-xl font-semibold">{formatNaira(w.balanceKobo)}</p>
+                </Link>
               </li>
             ))}
           </ul>
         )}
-      </section>
-    </>
+      </Panel>
+    </div>
   );
 }

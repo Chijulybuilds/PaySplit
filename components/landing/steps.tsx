@@ -35,7 +35,7 @@ export function Steps() {
       />
       {STEPS.map((step, i) => (
         <li key={step.title} className="relative md:pt-12">
-          <span className="absolute left-0 top-0 grid size-8 place-items-center rounded-full border border-line bg-ink text-sm font-medium text-amber">
+          <span className="absolute left-0 top-0 grid size-8 place-items-center rounded-full border border-line bg-ink text-sm font-medium text-brand-300">
             {i + 1}
           </span>
           <h3 className="mt-12 text-lg font-semibold md:mt-0">{step.title}</h3>

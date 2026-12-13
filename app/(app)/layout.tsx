@@ -1,41 +1,50 @@
-import { LogOut } from "lucide-react";
-import { AppNav } from "@/components/app/app-nav";
-import { DashboardTheme } from "@/components/app/dashboard-theme";
-import { Button } from "@/components/ui/button";
+import { Search } from "lucide-react";
+import Link from "next/link";
+import { NotificationBell } from "@/components/app/notification-bell";
+import { ProfileMenu } from "@/components/app/profile-menu";
+import { TopNav } from "@/components/app/top-nav";
 import { Logo } from "@/components/ui/logo";
 import { requireUser } from "@/server/auth/session";
-import { signOutAction } from "@/server/actions/auth";
+import { getShell } from "@/server/db/queries";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireUser();
+  const session = await requireUser();
+  const { user, unread } = await getShell(session.id);
 
   return (
-    <DashboardTheme>
-    <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr]">
-      <aside className="border-b border-line bg-ink-2/60 px-4 py-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:border-b-0 lg:border-r lg:py-6">
-        <div className="mb-4 flex items-center justify-between lg:mb-8">
-          <Logo href="/dashboard" />
-          <form action={signOutAction} className="lg:hidden">
-            <Button type="submit" variant="ghost" size="sm" aria-label="Sign out">
-              <LogOut className="size-4" />
-            </Button>
-          </form>
+    <div className="min-h-dvh bg-canvas">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow"
+      >
+        Skip to content
+      </a>
+      <header className="no-print sticky top-0 z-40 border-b border-hair bg-white/95 backdrop-blur">
+        <div className="mx-auto flex h-[63px] max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-8">
+          <Logo href="/dashboard" tone="light" className="shrink-0" />
+          <div className="hidden h-full md:block">
+            <TopNav />
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/transactions?focus=search"
+              aria-label="Search transactions"
+              className="grid size-10 place-items-center rounded-xl border border-hair bg-white hover:bg-gray-50"
+            >
+              <Search className="size-[18px]" aria-hidden="true" />
+            </Link>
+            <NotificationBell initialUnread={unread} />
+            <ProfileMenu name={user.name} verified={user.kycStatus === "VERIFIED"} />
+          </div>
         </div>
-        <AppNav />
-        <div className="mt-auto hidden pt-6 lg:block">
-          <p className="truncate text-sm text-mute" title={user.email}>
-            {user.name ?? user.email}
-          </p>
-          <form action={signOutAction} className="mt-2">
-            <Button type="submit" variant="ghost" size="sm" className="-ml-3">
-              <LogOut className="size-4" /> Sign out
-            </Button>
-          </form>
+        <div className="h-11 border-t border-hair px-2 md:hidden">
+          <TopNav />
         </div>
-      </aside>
+      </header>
 
-      <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-8 lg:py-12">{children}</main>
+      <main id="main" className="mx-auto w-full max-w-[1440px] px-4 pb-16 pt-6 sm:px-8">
+        {children}
+      </main>
     </div>
-    </DashboardTheme>
   );
 }

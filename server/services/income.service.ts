@@ -18,6 +18,8 @@ export interface RecordIncomeInput {
   /** Unique per real-world payment. Replaying the same ref is a no-op. */
   providerRef: string;
   note?: string;
+  /** Who paid, when known (shown in the history). */
+  counterparty?: string;
 }
 
 /**
@@ -50,7 +52,9 @@ export async function recordIncome(input: RecordIncomeInput) {
         direction: "CREDIT",
         amountKobo: input.amountKobo,
         kind: "INCOME",
-        description: input.note ?? (input.source === "PAYSTACK" ? "Salary received" : "Simulated salary"),
+        description: input.note ?? (input.source === "SIMULATED" ? "Simulated salary" : "Salary received"),
+        counterparty: input.counterparty ?? (input.source === "SIMULATED" ? "Test deposit" : "Salary"),
+        category: "Salary",
       });
       return created;
     });

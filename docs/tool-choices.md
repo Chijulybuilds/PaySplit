@@ -10,7 +10,7 @@
 | Database | **PostgreSQL on Neon** | Relational data with strong constraints. Unique keys are what make the cycle idempotent. Free tier, serverless-friendly pooling, and database branches for tests. |
 | ORM | **Prisma** (Rust-free client + `pg` adapter) | Typed queries and migrations; smaller serverless bundle with no native engine. |
 | Auth | **Better Auth** | Stores users and sessions in the same Neon database, supports "Continue with Google" and email/password, no extra auth service. |
-| Payments | **Paystack (test mode)** | Naira bank transfers, account-name resolution, recipients and webhooks. Test mode is free. A mock mode keeps CI and demos offline. |
+| Payments | **HePaid sandbox** (default), **Paystack test mode** (optional) | HePaid is the gateway provided in the brief and offers dedicated (virtual) accounts, name enquiry, idempotent transfers and signed webhooks, all free in test mode. Paystack is kept behind the same `PaymentProvider` interface as an alternative, chosen with one environment variable. A mock provider exists for CI only. |
 | Validation | **Zod** | One schema validates the form in the browser and the action on the server. |
 | Forms | **React Hook Form** | Dynamic rule builder with a field array and a live preview. |
 | Charts | **Recharts** | Savings-over-time chart. |
@@ -19,3 +19,7 @@
 | CI | **GitHub Actions** | Typecheck, unit tests and build on every push. |
 | Hosting | **Vercel** | Free host with serverless functions and cron. |
 | Package manager | **pnpm** | Fast, strict dependency resolution. |
+| KYC | **Dojah** (sandbox) | Suggested by the brief; NIN/BVN lookup plus selfie liveness and face match in one vendor. Behind a small provider interface so tests use a mock. |
+| Email | **Nodemailer + ZeptoMail SMTP** | The SMTP relay supplied with the brief; no extra SDK. |
+| Typeface | **Inter** (`@fontsource-variable/inter`) | The font in the Figma style guide, self-hosted so no third-party request. |
+| Charts | **Recharts** + a plain SVG donut | The cash-flow bars need tooltips and axes; the donut is simple enough to stay dependency-free. |

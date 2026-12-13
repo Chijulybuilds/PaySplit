@@ -5,7 +5,7 @@ const baseURL = `http://localhost:${PORT}`;
 
 /**
  * `landing.spec.ts` needs nothing but the app. `happy-path.spec.ts` needs a
- * real database (use a throwaway Neon branch) and runs Paystack in mock mode.
+ * real database (use a throwaway Neon branch) and runs the mock payment provider.
  * Skip the database test with:  E2E_SKIP_DB=1 pnpm test:e2e
  */
 export default defineConfig({
@@ -21,7 +21,10 @@ export default defineConfig({
       use: {
         ...devices["Desktop Chrome"],
         // Optional: use an already-installed Chromium instead of `playwright install`.
-        launchOptions: { executablePath: process.env.PW_CHROMIUM_PATH || undefined },
+        launchOptions: {
+          executablePath: process.env.PW_CHROMIUM_PATH || undefined,
+          args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
+        },
       },
     },
   ],
@@ -30,6 +33,6 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
-    env: { PAYSTACK_MOCK: "true", BETTER_AUTH_URL: baseURL, NEXT_PUBLIC_APP_URL: baseURL },
+    env: { PAYMENT_PROVIDER: "mock", KYC_PROVIDER: "mock", BETTER_AUTH_URL: baseURL, NEXT_PUBLIC_APP_URL: baseURL },
   },
 });

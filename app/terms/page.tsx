@@ -20,7 +20,7 @@ export default function TermsPage() {
         <h2>What PaySplit is</h2>
         <p>
           PaySplit lets you define rules for dividing a salary between savings and other people, and records
-          each movement. This is a <strong>demonstration build running on Paystack test mode</strong>. No
+          each movement. This is a <strong>demonstration build running on payment-provider test mode</strong>. No
           real money is moved, held or guaranteed, and balances shown are test data.
         </p>
       </section>

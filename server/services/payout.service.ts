@@ -1,12 +1,9 @@
 import { db } from "@/server/db/prisma";
 import { AppError } from "@/lib/errors";
-import {
-  createTransferRecipient,
-  initiateTransfer,
-  verifyTransfer,
-  type TransferResult,
-} from "@/server/providers/paystack";
+import { formatNaira } from "@/lib/money";
+import { getProvider, type TransferResult } from "@/server/providers";
 import { postEntry } from "./ledger.service";
+import { notify } from "./notification.service";
 
 export const MAX_TRANSFER_ATTEMPTS = 3;
 
@@ -27,6 +24,41 @@ export async function refreshCycleStatus(cycleId: string) {
         : "PARTIAL";
 
   await db.cycle.update({ where: { id: cycleId }, data: { status } });
+
+  if (status === "COMPLETED") {
+    const cycle = await db.cycle.findUnique({
+      where: { id: cycleId },
+      select: { userId: true, incomeKobo: true, unallocatedKobo: true, _count: { select: { transfers: true } } },
+    });
+    if (cycle) {
+      await notify({
+        userId: cycle.userId,
+        type: "SPLIT_COMPLETED",
+        title: "Your salary split is complete",
+        body: `${formatNaira(cycle.incomeKobo)} was split. ${cycle._count.transfers} transfer${cycle._count.transfers === 1 ? "" : "s"} sent, ${formatNaira(cycle.unallocatedKobo)} left in your main balance.`,
+        href: `/transactions`,
+        dedupeKey: `split:${cycleId}`,
+      });
+    }
+  }
+}
+
+async function notifyTransferFailed(transfer: {
+  id: string;
+  userId: string;
+  amountKobo: number;
+  recipientLabel: string;
+  attempts: number;
+  failureReason: string | null;
+}) {
+  await notify({
+    userId: transfer.userId,
+    type: "TRANSFER_FAILED",
+    title: "A transfer failed",
+    body: `${formatNaira(transfer.amountKobo)} to ${transfer.recipientLabel} didn't go through${transfer.failureReason ? `: ${transfer.failureReason}` : ""}. We'll retry it, and you can retry or refund it from your transactions.`,
+    href: "/transactions",
+    dedupeKey: `transfer-failed:${transfer.id}:${transfer.attempts}`,
+  });
 }
 
 /** Apply a provider result to a transfer. Idempotent and safe to replay. */
@@ -43,14 +75,17 @@ export async function applyTransferResult(transferId: string, result: TransferRe
             status: "FAILED" as const,
             failureReason:
               result.reason ??
-              (result.status === "reversed" ? "Paystack reversed this transfer." : "Transfer failed."),
+              (result.status === "reversed"
+                ? `${getProvider().label} reversed this transfer.`
+                : "Transfer failed."),
           };
 
-  await db.transfer.update({
+  const updated = await db.transfer.update({
     where: { id: transferId },
-    data: { ...data, paystackTransferCode: result.transferCode ?? transfer.paystackTransferCode },
+    data: { ...data, providerTransferCode: result.transferCode ?? transfer.providerTransferCode },
   });
   await refreshCycleStatus(transfer.cycleId);
+  if (updated.status === "FAILED") await notifyTransferFailed(updated);
 }
 
 async function markFailed(transferId: string, reason: string) {
@@ -59,19 +94,24 @@ async function markFailed(transferId: string, reason: string) {
     data: { status: "FAILED", failureReason: reason.slice(0, 300) },
   });
   await refreshCycleStatus(transfer.cycleId);
+  await notifyTransferFailed(transfer);
 }
 
 /**
- * Send one transfer to Paystack.
+ * Send one transfer through the active payment provider.
  *
- * - Idempotent: the transfer's unique `reference` is sent to Paystack, and a
- *   transfer that already has a Paystack code is re-checked with `verify`
- *   instead of being sent a second time.
- * - Isolated: one failing transfer never affects its siblings.
- * - Concurrency-safe: an optimistic claim on `updatedAt` means two workers
- *   (webhook + cron, say) cannot both send the same transfer.
+ * Never pays twice, by design:
+ *  - every attempt gets its own provider reference (`<reference>_a<n>`), saved
+ *    BEFORE the request leaves, and used as the provider's idempotency key;
+ *  - before a new attempt is made, the previous attempt is looked up. If it is
+ *    still alive (pending or succeeded) we adopt its result instead of resending;
+ *  - if that lookup itself fails we stop and leave the transfer FAILED rather
+ *    than guess.
+ * One failing transfer never affects its siblings, and an optimistic claim on
+ * `updatedAt` means two workers (webhook + cron, say) can't send the same one.
  */
 export async function executeTransfer(transferId: string): Promise<void> {
+  const provider = getProvider();
   const transfer = await db.transfer.findUnique({
     where: { id: transferId },
     include: { recipient: true },
@@ -90,42 +130,53 @@ export async function executeTransfer(transferId: string): Promise<void> {
   }
 
   try {
-    let recipientCode = transfer.recipient.paystackRecipientCode;
-    if (!recipientCode) {
-      recipientCode = await createTransferRecipient({
+    // 1. Is a previous attempt still alive at the provider?
+    if (transfer.providerRef) {
+      const previous = await provider.lookupTransfer(transfer.providerRef);
+      if (previous && (previous.status === "success" || previous.status === "pending")) {
+        await applyTransferResult(transferId, previous);
+        return;
+      }
+    }
+
+    // 2. Providers that need a saved recipient (Paystack) get one once.
+    let recipientCode = transfer.recipient.providerRecipientCode;
+    if (!recipientCode && provider.prepareRecipient) {
+      recipientCode = await provider.prepareRecipient({
         name: transfer.recipient.accountName,
         accountNumber: transfer.recipient.accountNumber,
         bankCode: transfer.recipient.bankCode,
       });
       await db.recipient.update({
         where: { id: transfer.recipient.id },
-        data: { paystackRecipientCode: recipientCode },
+        data: { providerRecipientCode: recipientCode },
       });
     }
 
-    const result = transfer.paystackTransferCode
-      ? await verifyTransfer(transfer.reference)
-      : await initiateTransfer({
-          amountKobo: transfer.amountKobo,
-          recipientCode,
-          reference: transfer.reference,
-          reason: `PaySplit: ${transfer.recipientLabel}`,
-        });
+    // 3. Fresh reference for this attempt, saved before sending.
+    const providerRef = `${transfer.reference}_a${transfer.attempts + 1}`;
+    await db.transfer.update({ where: { id: transferId }, data: { providerRef } });
 
+    const result = await provider.initiateTransfer({
+      amountKobo: transfer.amountKobo,
+      providerRef,
+      narration: `PaySplit: ${transfer.recipientLabel}`.slice(0, 100),
+      target: {
+        bankCode: transfer.recipient.bankCode,
+        bankName: transfer.recipient.bankName,
+        accountNumber: transfer.recipient.accountNumber,
+        accountName: transfer.recipient.accountName,
+        providerRecipientCode: recipientCode,
+      },
+    });
     await applyTransferResult(transferId, result);
   } catch (e) {
-    // The first attempt may have reached Paystack even though we never saw the
-    // reply. Ask Paystack before declaring failure so we never double-send.
-    try {
-      const existing = await verifyTransfer(transfer.reference);
-      if (existing.status === "success" || existing.status === "pending") {
-        await applyTransferResult(transferId, existing);
-        return;
-      }
-    } catch {
-      // reference unknown to Paystack: the original error stands
-    }
-    await markFailed(transferId, e instanceof Error ? e.message : "Transfer failed.");
+    // Outcome unknown. The attempt's reference is saved, so the next retry (or
+    // the sweep) checks what really happened before anything is sent again.
+    await markFailed(
+      transferId,
+      e instanceof Error ? e.message : "We couldn't confirm this transfer with the payment provider.",
+    );
   }
 }
 

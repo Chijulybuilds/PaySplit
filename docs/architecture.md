@@ -7,8 +7,9 @@ Browser (React) ──▶ Next.js on Vercel
                      ├─ Server Components / pages
                      ├─ Server Actions (thin)        ─┐
                      └─ Route Handlers                │
-                          /api/webhooks/paystack      ├─▶ services ─▶ Prisma ─▶ Neon Postgres (pooled)
-                          /api/cron/run-cycle         │             └▶ Paystack adapter ─▶ Paystack API
+                          /api/webhooks/hepaid        ├─▶ services ─▶ Prisma ─▶ Neon Postgres (pooled)
+                          /api/webhooks/paystack      │             └▶ provider adapter ─▶ HePaid / Paystack API
+                          /api/cron/run-cycle         │
                           /api/paystack/callback      │
                           /api/auth/[...all]         ─┘
 ```
@@ -17,13 +18,13 @@ Dependencies only point one way: `UI → actions / routes → services → db / 
 
 ## Data model
 
-- **User** (also the Better Auth user): `walletKobo`, `savingsKobo`
+- **User** (also the Better Auth user): `walletKobo`, `savingsKobo`, dedicated account (`virtualAccountRef/Number/Bank/Name`)
 - **Session / Account / Verification**: Better Auth tables
 - **Recipient**: a verified bank account belonging to a user
 - **SplitRule** → **SplitRuleItem**: destination (savings or recipient), mode (`PERCENT` as basis points, `FIXED` as kobo, `REMAINDER`)
 - **IncomeEvent**: money received; `providerRef` is unique
 - **Cycle**: one per income event (unique); holds a JSON snapshot of the rule it ran with
-- **Transfer**: one per recipient per cycle; unique `reference` sent to Paystack
+- **Transfer**: one per recipient per cycle; stable `reference`, plus a unique `providerRef` (`<reference>_a<n>`) per attempt sent to the provider
 - **LedgerEntry**: append-only movements with `balanceAfterKobo`
 - **WebhookEvent**: every delivery, unique by provider key
 

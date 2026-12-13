@@ -1,3 +1,5 @@
+import { ZodError } from "zod";
+
 /** Errors safe to show to the end user. Anything else is logged and masked. */
 export class AppError extends Error {
   constructor(
@@ -12,6 +14,8 @@ export class AppError extends Error {
 
 export function toUserMessage(error: unknown): string {
   if (error instanceof AppError) return error.message;
+  // Validation errors from Zod are written for people: show the first one.
+  if (error instanceof ZodError) return error.issues[0]?.message ?? "Check the form and try again.";
   console.error("[unexpected]", error);
   return "Something went wrong. Please try again.";
 }
