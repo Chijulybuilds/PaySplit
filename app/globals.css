@@ -127,6 +127,16 @@
   animation: stream-flow 1.6s linear infinite;
 }
 
+.identity-card-art {
+  background: #f2f6ff url("/design/identity.webp") center 42% / contain no-repeat;
+}
+.kyc-success-art {
+  background: #f2f6ff url("/design/verified.webp") center / contain no-repeat;
+}
+.wallet-card-art {
+  background: #f2f6ff url("/design/wallet.webp") center / cover no-repeat;
+}
+
 @keyframes fade-up {
   from {
     opacity: 0;

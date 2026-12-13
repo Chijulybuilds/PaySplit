@@ -25,7 +25,10 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
         <Panel className="space-y-4">
           <Inset>
-            <h2 className="text-lg font-medium">Your salary account</h2>
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="text-lg font-medium">Your salary account</h2>
+              <div className="wallet-card-art h-16 w-20 shrink-0 rounded-xl bg-brand-50" aria-hidden="true" />
+            </div>
             {a.virtualAccountNumber ? (
               <div className="mt-4 grid gap-6 sm:grid-cols-2">
                 <div>

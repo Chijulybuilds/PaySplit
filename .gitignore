@@ -11,3 +11,4 @@ playwright-report
 test-results
 .vercel
 .DS_Store
+*.zip

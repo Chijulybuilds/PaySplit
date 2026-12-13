@@ -56,6 +56,7 @@ export function KycWizard({ initialPhone, startStep }: { initialPhone: string; s
   if (result?.ok) {
     return (
       <div className="mx-auto max-w-md rounded-3xl bg-white p-8 text-center">
+        <div className="kyc-success-art mx-auto mb-5 h-28 w-28 rounded-3xl bg-brand-50" aria-hidden="true" />
         <span className="mx-auto grid size-14 place-items-center rounded-full bg-green/15 text-green-text"><Check className="size-7" aria-hidden="true" /></span>
         <h2 className="mt-4 text-2xl font-semibold">You&apos;re verified</h2>
         <p className="mt-2 text-sm text-subtle">
@@ -92,6 +93,7 @@ export function KycWizard({ initialPhone, startStep }: { initialPhone: string; s
 
         {step === 0 && (
           <div className="max-w-md space-y-4">
+            <div className="identity-card-art mb-5 h-28 w-full max-w-[12rem] rounded-2xl bg-brand-50" aria-hidden="true" />
             <h2 className="text-xl font-semibold">Profile basics</h2>
             <div><Label htmlFor="k-country">Country</Label><Select id="k-country" defaultValue="NG" disabled><option value="NG">Nigeria</option></Select></div>
             <div>
