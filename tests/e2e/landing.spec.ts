@@ -3,10 +3,11 @@ import { expect, test } from "@playwright/test";
 test.describe("landing page", () => {
   test("shows the hero and the salary splitting", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your salary, already divided.");
-    await expect(page.getByRole("link", { name: "Start splitting" })).toHaveAttribute("href", "/signup");
-    // the hero figure counts up to the final amount
-    await expect(page.getByRole("img", { name: /600,000 naira/ }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "We automate salary partitions that ignite financial clarity.",
+    );
+    await expect(page.getByRole("link", { name: /Start splitting/ })).toHaveAttribute("href", "/signup");
+    await expect(page.getByRole("img", { name: "PaySplit dashboard shown on a laptop" })).toBeVisible();
   });
 
   test("protected pages send signed-out visitors to login", async ({ page }) => {

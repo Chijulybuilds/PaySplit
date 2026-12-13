@@ -12,7 +12,8 @@ export async function GET(request: NextRequest) {
     try {
       await db.$queryRaw`select 1`;
       body.database = "ok";
-    } catch {
+    } catch (error) {
+      console.error("[health] database connectivity check failed", error);
       body.database = "unreachable";
       return NextResponse.json({ ...body, status: "degraded" }, { status: 503 });
     }

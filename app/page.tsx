@@ -46,10 +46,10 @@ export default function LandingPage() {
       <main>
         <section id="about" className="relative isolate mx-auto flex min-h-[calc(100svh-73px)] max-w-[1440px] items-center overflow-hidden px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_12%_100%,rgba(0,119,190,.3),transparent_48%),radial-gradient(ellipse_at_78%_45%,rgba(12,49,71,.42),transparent_54%)]" />
-          <div className="grid w-full items-center gap-10 lg:grid-cols-[.85fr_1.35fr] lg:gap-5">
+          <div className="grid w-full items-center gap-10 lg:grid-cols-[.95fr_1.35fr] lg:gap-5">
             <div className="relative z-10 pb-4 lg:pb-10">
               <p className="mb-5 text-xs font-semibold uppercase tracking-[.22em] text-sky-300">Paydays, made simpler</p>
-              <h1 className="text-balance max-w-[590px] text-[clamp(2.8rem,6vw,5.25rem)] font-normal leading-[.98] tracking-[-.04em]">
+              <h1 className="text-balance max-w-[520px] text-[clamp(2.8rem,4.5vw,3.75rem)] font-normal leading-[1.02] tracking-[-.04em]">
                 We automate salary partitions that ignite financial clarity.
               </h1>
               <p className="mt-6 max-w-xl text-base leading-relaxed text-white/70 sm:text-lg">
@@ -61,11 +61,11 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div className="relative mx-auto aspect-[1.647] w-full max-w-[850px] lg:scale-[1.1] lg:translate-x-8">
-              <div className="absolute inset-x-[18%] top-0 h-[90%]">
-                <Image src="/landing/dashboard-screen.webp" alt="PaySplit dashboard shown on a laptop" fill sizes="(max-width: 1024px) 90vw, 60vw" className="object-fill" priority />
-              </div>
+            <div className="relative mx-auto aspect-[1.647] w-full max-w-[850px]">
               <Image src="/landing/macbook-frame.webp" alt="" fill sizes="(max-width: 1024px) 90vw, 60vw" className="pointer-events-none z-10 object-contain" priority />
+              <div className="absolute left-[33%] right-0 top-0 z-20 h-[90%]">
+                <Image src="/landing/dashboard-screen.webp" alt="PaySplit dashboard shown on a laptop" fill sizes="(max-width: 1024px) 90vw, 60vw" className="mix-blend-screen object-fill" priority />
+              </div>
               <div aria-hidden="true" className="absolute inset-x-[8%] bottom-0 -z-10 h-1/3 rounded-full bg-sky-500/20 blur-3xl" />
             </div>
           </div>
