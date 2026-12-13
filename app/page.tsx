@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { HeroStream } from "@/components/landing/hero-stream";
+import Image from "next/image";
 import { Steps } from "@/components/landing/steps";
 import { buttonStyles } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
@@ -30,38 +30,44 @@ const GUARANTEES = [
 export default function LandingPage() {
   return (
     <div className="min-h-dvh overflow-x-clip bg-ink text-paper">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
+      <header className="mx-auto flex max-w-[1440px] items-center justify-between border-b border-white/10 px-5 py-4 sm:px-8 lg:px-12">
         <Logo />
-        <nav className="flex items-center gap-2" aria-label="Main">
-          <Link href="/login" className={buttonStyles("ghost", "md", "text-mute hover:bg-white/5 hover:text-paper")}>
-            Sign in
-          </Link>
-          <Link href="/signup" className={buttonStyles("primary", "md")}>
-            Get started
-          </Link>
+        <nav className="hidden items-center gap-9 text-sm text-white/80 md:flex" aria-label="Main">
+          <a href="#about" className="transition hover:text-white">About PaySplit</a>
+          <a href="#how" className="transition hover:text-white">Blog</a>
+          <a href="mailto:hello@paysplit.app" className="transition hover:text-white">Contact</a>
+        </nav>
+        <nav className="flex items-center gap-3 sm:gap-6" aria-label="Account">
+          <Link href="/login" className="px-2 py-2 text-sm text-white/90 transition hover:text-white">Login <span aria-hidden="true">→</span></Link>
+          <Link href="/signup" className="rounded-xl bg-sky-400 px-4 py-3 text-sm font-medium text-white transition hover:bg-sky-300 sm:px-5">Get Started <span aria-hidden="true">→</span></Link>
         </nav>
       </header>
 
       <main>
-        <section className="mx-auto max-w-6xl px-5 pb-20 pt-8 sm:px-8 md:pt-10">
-          <h1 className="text-balance max-w-3xl text-[clamp(2.5rem,5.6vw,4.25rem)] font-semibold leading-[1.03] tracking-tight">
-            We automate salary partitions that ignite financial clarity.
-          </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-mute">
-            Set your rules once. Each time you get paid, PaySplit sends money to savings and to the
-            people who depend on you, then records every movement.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/signup" className={buttonStyles("primary", "lg")}>
-              Start splitting
-            </Link>
-            <a href="#how" className={buttonStyles("secondary", "lg")}>
-              See how it works
-            </a>
-          </div>
+        <section id="about" className="relative isolate mx-auto flex min-h-[calc(100svh-73px)] max-w-[1440px] items-center overflow-hidden px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_12%_100%,rgba(0,119,190,.3),transparent_48%),radial-gradient(ellipse_at_78%_45%,rgba(12,49,71,.42),transparent_54%)]" />
+          <div className="grid w-full items-center gap-10 lg:grid-cols-[.85fr_1.35fr] lg:gap-5">
+            <div className="relative z-10 pb-4 lg:pb-10">
+              <p className="mb-5 text-xs font-semibold uppercase tracking-[.22em] text-sky-300">Paydays, made simpler</p>
+              <h1 className="text-balance max-w-[590px] text-[clamp(2.8rem,6vw,5.25rem)] font-normal leading-[.98] tracking-[-.04em]">
+                We automate salary partitions that ignite financial clarity.
+              </h1>
+              <p className="mt-6 max-w-xl text-base leading-relaxed text-white/70 sm:text-lg">
+                Set your rules once. When payday comes, PaySplit sends money to savings and to the people who count on you.
+              </p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Link href="/signup" className={buttonStyles("primary", "lg")}>Start splitting →</Link>
+                <a href="#how" className={buttonStyles("secondary", "lg")}>See how it works</a>
+              </div>
+            </div>
 
-          <div className="mt-12 md:mt-10">
-            <HeroStream />
+            <div className="relative mx-auto aspect-[1.647] w-full max-w-[850px] lg:scale-[1.1] lg:translate-x-8">
+              <div className="absolute inset-x-[18%] top-0 h-[90%]">
+                <Image src="/landing/dashboard-screen.webp" alt="PaySplit dashboard shown on a laptop" fill sizes="(max-width: 1024px) 90vw, 60vw" className="object-fill" priority />
+              </div>
+              <Image src="/landing/macbook-frame.webp" alt="" fill sizes="(max-width: 1024px) 90vw, 60vw" className="pointer-events-none z-10 object-contain" priority />
+              <div aria-hidden="true" className="absolute inset-x-[8%] bottom-0 -z-10 h-1/3 rounded-full bg-sky-500/20 blur-3xl" />
+            </div>
           </div>
         </section>
 
