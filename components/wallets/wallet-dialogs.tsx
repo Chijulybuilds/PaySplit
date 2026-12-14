@@ -6,12 +6,12 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { FieldError, Hint, Input, Label, Select } from "@/components/ui/field";
+import { WALLET_CATEGORIES } from "@/lib/wallet-categories";
 import {
   createWalletAction,
   deleteWalletAction,
   moveMoneyAction,
   updateWalletAction,
-  WALLET_CATEGORIES,
 } from "@/server/actions/wallets";
 
 export interface WalletLite {

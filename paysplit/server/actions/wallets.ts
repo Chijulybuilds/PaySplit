@@ -5,12 +5,11 @@ import { z } from "zod";
 import { AppError, fail, ok, type ActionResult } from "@/lib/errors";
 import { nairaToKobo } from "@/lib/money";
 import { amountNairaSchema, idSchema } from "@/lib/schemas";
+import { WALLET_CATEGORIES } from "@/lib/wallet-categories";
 import { requireUser } from "@/server/auth/session";
 import { createWallet, deleteWallet, moveMoney, updateWallet } from "@/server/services/wallet.service";
 
-export const WALLET_CATEGORIES = ["General", "Vacation", "Emergency", "Investment", "Rent", "Education"] as const;
-
-export const walletSchema = z.object({
+const walletSchema = z.object({
   name: z.string().trim().min(1, "Name your wallet").max(40, "Keep the name under 40 characters"),
   category: z.enum(WALLET_CATEGORIES),
   goal: z.string().trim().optional(),
