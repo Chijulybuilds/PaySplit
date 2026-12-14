@@ -8,6 +8,7 @@ test.describe("landing page", () => {
     );
     await expect(page.getByRole("link", { name: /Start splitting/ })).toHaveAttribute("href", "/signup");
     await expect(page.getByRole("img", { name: "PaySplit dashboard shown on a laptop" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Contact" })).toHaveCount(0);
   });
 
   test("protected pages send signed-out visitors to login", async ({ page }) => {

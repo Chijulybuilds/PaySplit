@@ -35,7 +35,6 @@ export default function LandingPage() {
         <nav className="hidden items-center gap-9 text-sm text-white/80 md:flex" aria-label="Main">
           <a href="#about" className="transition hover:text-white">About PaySplit</a>
           <a href="#how" className="transition hover:text-white">Blog</a>
-          <a href="mailto:hello@paysplit.app" className="transition hover:text-white">Contact</a>
         </nav>
         <nav className="flex items-center gap-3 sm:gap-6" aria-label="Account">
           <Link href="/login" className="px-2 py-2 text-sm text-white/90 transition hover:text-white">Login <span aria-hidden="true">→</span></Link>
